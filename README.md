@@ -1,97 +1,99 @@
-# FastAPI Authentication System (JWT + PostgreSQL)
+# JWT-AUTH
 
-A simple authentication system built using:
+A small authentication application built with FastAPI. It provides a web interface for registration and login, stores users in PostgreSQL, and uses signed JWT cookies to protect the dashboard route.
 
-- FastAPI
-- PostgreSQL
-- JWT Authentication
-- Passlib (bcrypt)
-- Jinja2 Templates
+## Features
 
----
+- User registration and login pages
+- Bcrypt password hashing
+- JWT sessions stored in an HTTP-only cookie
+- PostgreSQL-backed user storage
+- Protected dashboard with username and token expiry
+- Automatic Swagger and ReDoc documentation
 
-# Features
+## Technology
 
-- User Registration
-- Secure Password Hashing with bcrypt
-- JWT-based Authentication
-- HTTP-only Cookie Sessions
-- Protected Dashboard Route
-- PostgreSQL Database Integration
+- [FastAPI](https://fastapi.tiangolo.com/)
+- [Uvicorn](https://www.uvicorn.org/)
+- [Jinja2](https://jinja.palletsprojects.com/)
+- [PostgreSQL](https://www.postgresql.org/) and `psycopg2`
+- [python-jose](https://python-jose.readthedocs.io/) for JWT operations
+- [Passlib](https://passlib.readthedocs.io/) for Bcrypt password hashing
 
----
-
-# Project Structure
+## Project Structure
 
 ```text
 .
-├── app.py              # Main FastAPI application
-├── auth.py             # JWT creation & verification
-├── cryptn.py           # Password hashing utilities
-├── templates/
-│   ├── home.html
-│   ├── login.html
-│   ├── register.html
-│   └── dashboard.html
+├── app.py          # FastAPI application, database helpers, and routes
+├── auth.py         # JWT creation and verification
+├── cryptn.py       # Password hashing and verification
+├── templates/      # Jinja2 HTML templates
+├── static/         # Page-specific CSS
 ├── requirements.txt
 └── README.md
 ```
 
----
+## Prerequisites
 
-# Installation & Setup
+- Python 3.10 or newer
+- A running PostgreSQL database
 
-## 1. Clone Repository
+## Setup
 
-```bash
-git clone https://github.com/your-username/fastapi-auth.git
-cd fastapi-auth
-```
-
----
-
-## 2. Create Virtual Environment
-
-### Linux / Mac
+### 1. Clone the repository
 
 ```bash
-python -m venv venv
-source venv/bin/activate
+git clone https://github.com/TharunReddy0309/JWT-AUTH.git
+cd JWT-AUTH
 ```
 
-### Windows
+### 2. Create a virtual environment
+
+Linux or macOS:
 
 ```bash
-venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate
 ```
 
----
+Windows:
 
-## 3. Install Dependencies
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
----
-
-## 4. Configure Environment Variables
+### 4. Configure environment variables
 
 Create a `.env` file in the project root:
 
-```env
-secret_key=your_secret_key_here
+```dotenv
+dburl=postgresql://username:password@localhost:5432/database_name
+secret_key=replace-with-a-long-random-secret
 algo=HS256
-DATABASE_URL=postgresql://username:password@localhost:5432/yourdbname
 ```
 
----
+`dburl` must be a valid PostgreSQL connection URL. `secret_key` signs and verifies JWTs, so keep it private and use a strong, unique value in production.
 
-## 5. Initialize Database
+## Run the Application
 
-The app automatically creates the `users` table on startup.
+```bash
+uvicorn app:app --reload
+```
 
-Or create manually:
+Open:
+
+- Application: http://127.0.0.1:8000/
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
+
+At startup, the application connects to PostgreSQL and creates the `users` table if needed:
 
 ```sql
 CREATE TABLE IF NOT EXISTS users (
@@ -101,69 +103,30 @@ CREATE TABLE IF NOT EXISTS users (
 );
 ```
 
----
+## Usage
 
-## 6. Run the Application
+1. Visit `/register` and create a username and password.
+2. The password is hashed with Bcrypt before it is stored.
+3. Visit `/login` and sign in.
+4. A successful login creates a JWT with a 30-minute expiration and stores it in the `token` HTTP-only cookie.
+5. `/dashboard` verifies the cookie and displays the authenticated username and token expiry.
 
-```bash
-uvicorn app:app --reload
-```
+Duplicate usernames are rejected during registration. Missing or invalid tokens redirect dashboard requests to `/login`.
 
----
+## Routes
 
-# Routes
+| Method | Route | Description |
+|---|---|---|
+| `GET` | `/` | Home page |
+| `GET` | `/register` | Registration form |
+| `POST` | `/register` | Create a user |
+| `GET` | `/login` | Login form |
+| `POST` | `/login` | Authenticate and set the JWT cookie |
+| `GET` | `/dashboard` | Protected dashboard |
 
-| Route | Description |
-|---|---|
-| `/` | Home Page |
-| `/register` | User Registration |
-| `/login` | User Login |
-| `/dashboard` | Protected Dashboard |
+## Security Notes
 
----
-
-# Usage Flow
-
-1. Register a new account  
-2. Login with credentials  
-3. JWT token is stored in HTTP-only cookies  
-4. Access protected dashboard  
-5. Invalid token redirects to login page  
-
----
-
-# Requirements
-
-```txt
-fastapi
-uvicorn
-jinja2
-python-jose
-passlib[bcrypt]
-python-dotenv
-psycopg2-binary
-```
-
----
-
-# Security Features
-
-- Passwords stored as bcrypt hashes
-- JWT stored in HTTP-only cookies
-- Secure token verification
-- PostgreSQL database backend
-
----
-
-# Future Improvements
-
-- Logout functionality
-- Role-based authentication
-- Email verification
-- Docker deployment support
-
----
-
-# Author
-
-Built by **Tharun**
+- Never commit `.env` or production secrets.
+- Use a strong, randomly generated `secret_key`.
+- Add HTTPS and production-safe cookie settings before public deployment.
+- For a public deployment, add rate limiting, stronger input validation, and CSRF protection.
